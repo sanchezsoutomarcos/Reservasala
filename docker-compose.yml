@@ -1,0 +1,95 @@
+# =============================================================================
+#  ReservaSala - Orquestación de los microservicios con Docker Compose
+#
+#      docker compose up --build        -> levanta todo con un único comando (RNF05)
+#      docker compose down              -> lo para (añade -v para borrar los datos)
+#
+#  Puertos publicados en tu ordenador:
+#      http://localhost:8000        Cliente web + API Gateway (Swagger en /docs)
+#      http://localhost:8025        Mailpit: bandeja de los correos enviados
+#
+#  Los microservicios auth, salas, reservas y notificaciones NO se publican:
+#  solo son accesibles dentro de la red de Docker, a través del gateway.
+# =============================================================================
+
+x-comun: &comun
+  build: &build
+    context: .
+    dockerfile: Dockerfile
+  restart: unless-stopped
+  networks: [reservasala]
+
+x-entorno: &entorno
+  JWT_SECRET: ${JWT_SECRET:-cambia-esta-clave-secreta-en-produccion-0123456789}
+  JWT_MINUTOS_EXPIRACION: ${JWT_MINUTOS_EXPIRACION:-30}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-clave-interna-entre-microservicios-cambiar}
+  AUTH_URL: http://auth:8000
+  SALAS_URL: http://salas:8000
+  RESERVAS_URL: http://reservas:8000
+  NOTIFICACIONES_URL: http://notificaciones:8000
+  ZONA_HORARIA: Europe/Madrid
+  SEED_DEMO: ${SEED_DEMO:-true}
+
+services:
+  auth:
+    <<: *comun
+    build: { <<: *build, args: { SERVICIO: auth } }
+    image: reservasala/auth
+    environment:
+      <<: *entorno
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@reservasala.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin1234}
+    volumes: [auth-datos:/data]
+
+  salas:
+    <<: *comun
+    build: { <<: *build, args: { SERVICIO: salas } }
+    image: reservasala/salas
+    environment: *entorno
+    volumes: [salas-datos:/data]
+
+  reservas:
+    <<: *comun
+    build: { <<: *build, args: { SERVICIO: reservas } }
+    image: reservasala/reservas
+    environment: *entorno
+    volumes: [reservas-datos:/data]
+
+  notificaciones:
+    <<: *comun
+    build: { <<: *build, args: { SERVICIO: notificaciones } }
+    image: reservasala/notificaciones
+    environment:
+      <<: *entorno
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    volumes: [notificaciones-datos:/data]
+    depends_on: [mailpit]
+
+  gateway:
+    <<: *comun
+    build: { <<: *build, args: { SERVICIO: gateway } }
+    image: reservasala/gateway
+    environment: *entorno
+    ports: ["8000:8000"]
+    depends_on:
+      auth: { condition: service_healthy }
+      salas: { condition: service_healthy }
+      reservas: { condition: service_healthy }
+      notificaciones: { condition: service_healthy }
+
+  # Servidor SMTP de pruebas: recibe los correos y los muestra en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ["8025:8025"]
+    networks: [reservasala]
+
+networks:
+  reservasala:
+
+volumes:
+  auth-datos:
+  salas-datos:
+  reservas-datos:
+  notificaciones-datos:

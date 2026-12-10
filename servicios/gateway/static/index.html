@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReservaSala</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f3a5f'/%3E%3Cpath d='M9 23V9h8a4 4 0 0 1 0 8h-8m7 0 5 6' stroke='%23f4b942' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --tinta: #16202c; --tinta-2: #4a5666; --tinta-3: #7b8696;
+    --fondo: #f4f2ee; --papel: #ffffff; --linea: #e3dfd7;
+    --marino: #1f3a5f; --marino-2: #2c5282; --ambar: #f4b942; --ambar-suave: #fdf3dc;
+    --verde: #1f7a55; --verde-suave: #e3f3ea; --rojo: #b4372f; --rojo-suave: #fbe7e5;
+    --gris-suave: #eeece7; --radio: 12px; --sombra: 0 1px 2px rgba(22,32,44,.06), 0 4px 16px rgba(22,32,44,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+         color: var(--tinta); background: var(--fondo); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  .oculto { display: none !important; }
+
+  /* ---------- Acceso ---------- */
+  #acceso { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+  .marca { background: var(--marino); color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: space-between;
+           background-image: radial-gradient(circle at 85% 15%, rgba(244,185,66,.18), transparent 40%); }
+  .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+  .logo .sello { width: 36px; height: 36px; border-radius: 9px; background: var(--ambar); color: var(--marino);
+                 display: grid; place-items: center; font-weight: 800; }
+  .marca h1 { font-size: 42px; letter-spacing: -.02em; max-width: 12ch; margin: 24px 0 16px; }
+  .marca p { color: #c9d4e3; max-width: 44ch; margin: 0; }
+  .marca ul { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 10px; color: #dfe6f0; }
+  .marca li::before { content: "✓"; color: var(--ambar); font-weight: 700; margin-right: 10px; }
+  .demo { border-top: 1px solid rgba(255,255,255,.15); padding-top: 20px; font-size: 13px; color: #c9d4e3; }
+  .demo button { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 8px;
+                 padding: 6px 12px; margin: 8px 8px 0 0; cursor: pointer; }
+  .demo button:hover { background: rgba(255,255,255,.18); }
+  .formulario-acceso { display: grid; place-items: center; padding: 40px; }
+  .tarjeta-acceso { width: 100%; max-width: 380px; }
+  .pestanas-acceso { display: flex; gap: 4px; background: var(--gris-suave); padding: 4px; border-radius: 10px; margin-bottom: 24px; }
+  .pestanas-acceso button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 8px; cursor: pointer; color: var(--tinta-2); }
+  .pestanas-acceso button.activa { background: var(--papel); color: var(--tinta); font-weight: 600; box-shadow: var(--sombra); }
+
+  /* ---------- Formularios y botones ---------- */
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--tinta-2); margin-bottom: 6px; }
+  .campo { margin-bottom: 14px; }
+  input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 9px; background: var(--papel); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--marino-2); outline-offset: -1px; border-color: transparent; }
+  .boton { border: 0; border-radius: 9px; padding: 10px 16px; font-weight: 600; cursor: pointer; background: var(--marino); color: #fff; }
+  .boton:hover { background: var(--marino-2); }
+  .boton:disabled { opacity: .55; cursor: default; }
+  .boton.ancho { width: 100%; }
+  .boton.secundario { background: var(--papel); color: var(--tinta); border: 1px solid var(--linea); }
+  .boton.secundario:hover { background: var(--gris-suave); }
+  .boton.peligro { background: var(--rojo); }
+  .boton.peque { padding: 6px 11px; font-size: 13px; }
+  .error-form { color: var(--rojo); font-size: 13px; min-height: 20px; margin-top: 10px; }
+
+  /* ---------- Aplicación ---------- */
+  header.barra { background: var(--papel); border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 5; }
+  .barra-interior { max-width: 1180px; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; gap: 28px; }
+  .barra .logo { color: var(--marino); font-size: 18px; }
+  .barra .logo .sello { width: 30px; height: 30px; font-size: 15px; }
+  nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+  nav button { border: 0; background: transparent; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--tinta-2); white-space: nowrap; }
+  nav button:hover { background: var(--gris-suave); }
+  nav button.activa { background: var(--ambar-suave); color: var(--marino); font-weight: 600; }
+  .usuario { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .usuario .nombre { font-weight: 600; }
+  .insignia { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 8px; border-radius: 99px;
+              background: var(--gris-suave); color: var(--tinta-2); }
+  .insignia.admin { background: var(--marino); color: #fff; }
+  .reloj { font-variant-numeric: tabular-nums; color: var(--tinta-3); }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
+  .cabecera-vista { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .cabecera-vista p { margin: 4px 0 0; color: var(--tinta-2); }
+  .panel { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); }
+  .filtros { display: grid; grid-template-columns: 1.2fr .8fr .8fr .8fr 1.2fr auto; gap: 12px; align-items: end; }
+  .filtros .campo { margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--gris-suave); color: var(--tinta-2); }
+  .chip-check { border: 1px solid var(--linea); background: var(--papel); cursor: pointer; padding: 5px 10px; border-radius: 99px; font-size: 13px; }
+  .chip-check.activo { background: var(--marino); border-color: var(--marino); color: #fff; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+  .sala { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .sala h3 { font-size: 17px; }
+  .sala .meta { color: var(--tinta-3); font-size: 13px; }
+  .sala .aforo { font-size: 26px; font-weight: 700; color: var(--marino); letter-spacing: -.02em; }
+  .sala .aforo small { font-size: 13px; color: var(--tinta-3); font-weight: 500; }
+  .sala .boton { margin-top: auto; }
+  .vacio { text-align: center; padding: 48px 20px; color: var(--tinta-3); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--tinta-3); font-weight: 600;
+       padding: 10px 12px; border-bottom: 1px solid var(--linea); }
+  td { padding: 12px; border-bottom: 1px solid var(--gris-suave); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  .acciones { display: flex; gap: 6px; justify-content: flex-end; }
+  .estado { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+  .estado.CONFIRMADA { background: var(--verde-suave); color: var(--verde); }
+  .estado.CANCELADA { background: var(--rojo-suave); color: var(--rojo); }
+  .estado.FINALIZADA { background: var(--gris-suave); color: var(--tinta-3); }
+  .estado.PENDIENTE { background: var(--ambar-suave); color: #8a5a00; }
+  .seccion { margin-top: 28px; }
+  .seccion h2 { font-size: 18px; margin-bottom: 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi .valor { font-size: 30px; font-weight: 700; color: var(--marino); letter-spacing: -.02em; }
+  .kpi .rotulo { font-size: 13px; color: var(--tinta-3); }
+  .dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .barra-dato { display: grid; grid-template-columns: 130px 1fr 72px; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .pista { height: 12px; background: var(--gris-suave); border-radius: 99px; overflow: hidden; }
+  .pista div { height: 100%; background: var(--marino-2); border-radius: 99px; }
+  .histograma { display: flex; align-items: flex-end; gap: 6px; height: 170px; padding-top: 10px; }
+  .histograma .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .histograma .col div { width: 100%; background: var(--ambar); border-radius: 6px 6px 2px 2px; min-height: 2px; }
+  .histograma .col span { font-size: 11px; color: var(--tinta-3); }
+  .correo { border-bottom: 1px solid var(--gris-suave); padding: 14px 0; }
+  .correo:last-child { border-bottom: 0; }
+  .correo pre { white-space: pre-wrap; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--tinta-2); margin: 8px 0 0;
+                background: var(--fondo); padding: 12px; border-radius: 8px; }
+  .interruptor { position: relative; width: 40px; height: 22px; border-radius: 99px; border: 0; cursor: pointer; background: #c9c4ba; }
+  .interruptor::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .interruptor.on { background: var(--verde); }
+  .interruptor.on::after { left: 21px; }
+
+  /* ---------- Modal y avisos ---------- */
+  .velo { position: fixed; inset: 0; background: rgba(22,32,44,.45); display: grid; place-items: center; z-index: 20; padding: 20px; }
+  .modal { background: var(--papel); border-radius: 14px; width: 100%; max-width: 460px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .modal h3 { font-size: 19px; margin-bottom: 6px; }
+  .modal .sub { color: var(--tinta-2); margin: 0 0 18px; font-size: 14px; }
+  .modal .pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #avisos { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 30; }
+  .aviso { background: var(--tinta); color: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: var(--sombra); max-width: 380px; font-size: 14px; }
+  .aviso.ok { background: var(--verde); }
+  .aviso.mal { background: var(--rojo); }
+  @media (max-width: 900px) {
+    #acceso { grid-template-columns: 1fr; } .marca { padding: 32px; }
+    .filtros, .kpis, .dos-columnas { grid-template-columns: 1fr 1fr; }
+    .usuario .reloj { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== Pantalla de acceso ===================== -->
+<section id="acceso">
+  <div class="marca">
+    <div>
+      <div class="logo"><span class="sello">R</span> ReservaSala</div>
+      <h1>Encuentra sala y resérvala en segundos.</h1>
+      <p>Sistema de reservas de salas de reuniones para empresas. Sin hojas de cálculo, sin reservas duplicadas.</p>
+      <ul>
+        <li>Disponibilidad en tiempo real por fecha, aforo y equipamiento</li>
+        <li>Control automático de solapamientos</li>
+        <li>Avisos por correo al confirmar, modificar o cancelar</li>
+        <li>Estadísticas de ocupación para administración</li>
+      </ul>
+    </div>
+    <div class="demo">
+      Cuentas de demostración:<br>
+      <button type="button" data-demo="empleado">Empleado · ana@empresa.com</button>
+      <button type="button" data-demo="admin">Administrador · admin@reservasala.com</button>
+    </div>
+  </div>
+  <div class="formulario-acceso">
+    <div class="tarjeta-acceso">
+      <div class="pestanas-acceso">
+        <button type="button" class="activa" data-pestana="login">Iniciar sesión</button>
+        <button type="button" data-pestana="registro">Crear cuenta</button>
+      </div>
+      <form id="form-login">
+        <div class="campo"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="username"></div>
+        <div class="campo"><label for="login-password">Contraseña</label><input id="login-password" type="password" required autocomplete="current-password"></div>
+        <button class="boton ancho" type="submit">Entrar</button>
+      </form>
+      <form id="form-registro" class="oculto">
+        <div class="campo"><label for="reg-nombre">Nombre completo</label><input id="reg-nombre" required minlength="2"></div>
+        <div class="campo"><label for="reg-email">Email de empresa</label><input id="reg-email" type="email" required></div>
+        <div class="campo"><label for="reg-depto">Departamento</label><input id="reg-depto" placeholder="Opcional"></div>
+        <div class="campo"><label for="reg-password">Contraseña</label><input id="reg-password" type="password" required minlength="8" placeholder="Mín. 8 caracteres, letras y números"></div>
+        <button class="boton ancho" type="submit">Crear cuenta de empleado</button>
+      </form>
+      <div class="error-form" id="error-acceso"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Aplicación ===================== -->
+<section id="app" class="oculto">
+  <header class="barra">
+    <div class="barra-interior">
+      <div class="logo"><span class="sello">R</span> ReservaSala</div>
+      <nav id="menu"></nav>
+      <div class="usuario">
+        <span class="reloj" id="reloj" title="Tiempo restante del token JWT"></span>
+        <span class="nombre" id="nombre-usuario"></span>
+        <span class="insignia" id="rol-usuario"></span>
+        <button class="boton secundario peque" id="salir" type="button">Salir</button>
+      </div>
+    </div>
+  </header>
+  <main id="vista"></main>
+</section>
+
+<div id="avisos"></div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ *
+ *  Estado, utilidades y llamada a la API (siempre a través del gateway)
+ * ------------------------------------------------------------------ */
+const estado = { token: null, usuario: null, equipamiento: [], vista: null, temporizador: null };
+const $ = (sel) => document.querySelector(sel);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const pad = (n) => String(n).padStart(2, "0");
+const fechaISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const horaDe = (iso) => iso.slice(11, 16);
+const fechaLarga = (iso) => new Date(iso).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+function guardarSesion(datos) {
+  try { if (datos) sessionStorage.setItem("reservasala", JSON.stringify(datos)); else sessionStorage.removeItem("reservasala"); } catch (_) {}
+}
+function leerSesion() {
+  try { return JSON.parse(sessionStorage.getItem("reservasala") || "null"); } catch (_) { return null; }
+}
+
+function aviso(texto, tipo = "") {
+  const el = document.createElement("div");
+  el.className = `aviso ${tipo}`;
+  el.textContent = texto;
+  $("#avisos").appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+function mensajeError(datos, status) {
+  if (datos && typeof datos.detail === "string") return datos.detail;
+  if (datos && Array.isArray(datos.detail) && datos.detail.length) {
+    const d = datos.detail[0];
+    return `${(d.loc || []).slice(-1)[0] || "dato"}: ${d.msg}`.replace("Value error, ", "");
+  }
+  return `Error ${status}`;
+}
+
+async function api(metodo, ruta, cuerpo) {
+  const opciones = { method: metodo, headers: {} };
+  if (estado.token) opciones.headers.Authorization = `Bearer ${estado.token}`;
+  if (cuerpo !== undefined) { opciones.headers["Content-Type"] = "application/json"; opciones.body = JSON.stringify(cuerpo); }
+  const r = await fetch(ruta, opciones);
+  const datos = r.status === 204 ? null : await r.json().catch(() => null);
+  if (r.status === 401 && estado.token) { cerrarSesion("Tu sesión ha caducado. Vuelve a entrar."); throw new Error("Sesión caducada"); }
+  if (!r.ok) throw new Error(mensajeError(datos, r.status));
+  return datos;
+}
+
+/* ------------------------------ Acceso ------------------------------ */
+document.querySelectorAll("[data-pestana]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-pestana]").forEach((x) => x.classList.toggle("activa", x === b));
+  $("#form-login").classList.toggle("oculto", b.dataset.pestana !== "login");
+  $("#form-registro").classList.toggle("oculto", b.dataset.pestana !== "registro");
+  $("#error-acceso").textContent = "";
+}));
+
+document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => {
+  const admin = b.dataset.demo === "admin";
+  $("#login-email").value = admin ? "admin@reservasala.com" : "ana@empresa.com";
+  $("#login-password").value = admin ? "Admin1234" : "Empleado123";
+  document.querySelector('[data-pestana="login"]').click();
+}));
+
+async function entrar(email, password) {
+  const sesion = await api("POST", "/auth/login", { email, password });
+  estado.token = sesion.access_token;
+  estado.usuario = sesion.usuario;
+  guardarSesion({ token: estado.token, usuario: estado.usuario });
+  await iniciarApp();
+}
+
+$("#form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#error-acceso").textContent = "";
+  try { await entrar($("#login-email").value, $("#login-password").value); }
+  catch (err) { $("#error-acceso").textContent = err.message; }
+});
+
+$("#form-registro").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#error-acceso").textContent = "";
+  try {
+    await api("POST", "/auth/registro", {
+      nombre: $("#reg-nombre").value, email: $("#reg-email").value,
+      departamento: $("#reg-depto").value, password: $("#reg-password").value,
+    });
+    aviso("Cuenta creada. ¡Bienvenido/a!", "ok");
+    await entrar($("#reg-email").value, $("#reg-password").value);
+  } catch (err) { $("#error-acceso").textContent = err.message; }
+});
+
+function cerrarSesion(mensaje) {
+  estado.token = null; estado.usuario = null;
+  guardarSesion(null);
+  clearInterval(estado.temporizador);
+  $("#app").classList.add("oculto");
+  $("#acceso").classList.remove("oculto");
+  if (mensaje) $("#error-acceso").textContent = mensaje;
+}
+$("#salir").addEventListener("click", () => cerrarSesion());
+
+/* El token JWT lleva su caducidad (exp): mostramos la cuenta atrás */
+function expiracionToken() {
+  try {
+    const carga = JSON.parse(atob(estado.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return carga.exp * 1000;
+  } catch (_) { return null; }
+}
+function arrancarReloj() {
+  clearInterval(estado.temporizador);
+  const exp = expiracionToken();
+  const pintar = () => {
+    if (!exp) return;
+    const s = Math.max(0, Math.round((exp - Date.now()) / 1000));
+    $("#reloj").textContent = `🔒 ${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+    if (s === 0) cerrarSesion("Tu sesión ha caducado (30 min). Vuelve a entrar.");
+  };
+  pintar();
+  estado.temporizador = setInterval(pintar, 1000);
+}
+
+/* ------------------------------ Navegación ------------------------------ */
+const VISTAS_EMPLEADO = [["buscar", "Buscar sala"], ["mias", "Mis reservas"], ["correos", "Mis notificaciones"]];
+const VISTAS_ADMIN = [["salas", "Salas"], ["reservas", "Reservas"], ["usuarios", "Usuarios"], ["estadisticas", "Estadísticas"], ["correos", "Notificaciones"]];
+const esAdmin = () => estado.usuario && estado.usuario.rol === "ADMINISTRADOR";
+
+async function iniciarApp() {
+  $("#acceso").classList.add("oculto");
+  $("#app").classList.remove("oculto");
+  $("#nombre-usuario").textContent = estado.usuario.nombre;
+  $("#rol-usuario").textContent = esAdmin() ? "ADMIN" : "EMPLEADO";
+  $("#rol-usuario").classList.toggle("admin", esAdmin());
+  arrancarReloj();
+  const vistas = esAdmin() ? VISTAS_ADMIN : VISTAS_EMPLEADO;
+  $("#menu").innerHTML = vistas.map(([id, t]) => `<button type="button" data-vista="${id}">${t}</button>`).join("");
+  $("#menu").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => mostrar(b.dataset.vista)));
+  try { estado.equipamiento = await api("GET", "/equipamiento"); } catch (_) { estado.equipamiento = []; }
+  mostrar(vistas[0][0]);
+}
+
+function mostrar(vista) {
+  estado.vista = vista;
+  $("#menu").querySelectorAll("button").forEach((b) => b.classList.toggle("activa", b.dataset.vista === vista));
+  ({ buscar: vistaBuscar, mias: vistaMias, correos: vistaCorreos, salas: vistaSalas, reservas: vistaReservas,
+     usuarios: vistaUsuarios, estadisticas: vistaEstadisticas })[vista]();
+}
+
+function cabecera(titulo, subtitulo, extra = "") {
+  return `<div class="cabecera-vista"><div><h1>${titulo}</h1><p>${subtitulo}</p></div>${extra}</div>`;
+}
+
+/* ------------------------------ Modal ------------------------------ */
+function modal({ titulo, sub = "", cuerpo = "", boton = "Aceptar", peligro = false, alAceptar }) {
+  const velo = document.createElement("div");
+  velo.className = "velo";
+  velo.innerHTML = `<form class="modal"><h3>${titulo}</h3><p class="sub">${sub}</p>${cuerpo}
+    <div class="error-form" data-error></div>
+    <div class="pie"><button type="button" class="boton secundario" data-cerrar>Volver</button>
+    <button type="submit" class="boton ${peligro ? "peligro" : ""}">${boton}</button></div></form>`;
+  document.body.appendChild(velo);
+  const cerrar = () => velo.remove();
+  velo.querySelector("[data-cerrar]").addEventListener("click", cerrar);
+  velo.addEventListener("click", (e) => { if (e.target === velo) cerrar(); });
+  velo.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const enviar = velo.querySelector('button[type="submit"]');
+    enviar.disabled = true;
+    try { await alAceptar(velo); cerrar(); }
+    catch (err) { velo.querySelector("[data-error]").textContent = err.message; enviar.disabled = false; }
+  });
+  const primero = velo.querySelector("input, select, textarea");
+  if (primero) primero.focus();
+  return velo;
+}
+
+/* ============================ EMPLEADO ============================ */
+function vistaBuscar() {
+  const manana = new Date(); manana.setDate(manana.getDate() + 1);
+  $("#vista").innerHTML = cabecera("Buscar sala", "Indica cuándo la necesitas y te mostramos solo las salas libres.") + `
+    <div class="panel">
+      <form class="filtros" id="form-buscar">
+        <div class="campo"><label>Fecha</label><input type="date" id="f-fecha" value="${fechaISO(manana)}" required></div>
+        <div class="campo"><label>Desde</label><input type="time" id="f-ini" value="10:00" step="900" required></div>
+        <div class="campo"><label>Hasta</label><input type="time" id="f-fin" value="11:00" step="900" required></div>
+        <div class="campo"><label>Asistentes</label><input type="number" id="f-cap" min="1" value="4"></div>
+        <div class="campo"><label>Equipamiento</label><div class="chips" id="f-equipo">
+          ${estado.equipamiento.map((e) => `<button type="button" class="chip-check" data-equipo="${esc(e.nombre)}">${esc(e.nombre)}</button>`).join("")}
+        </div></div>
+        <button class="boton" type="submit">Buscar</button>
+      </form>
+    </div>
+    <div id="resultados"></div>`;
+  document.querySelectorAll("[data-equipo]").forEach((b) => b.addEventListener("click", () => b.classList.toggle("activo")));
+  $("#form-buscar").addEventListener("submit", (e) => { e.preventDefault(); buscar(); });
+  buscar();
+}
+
+function franja() {
+  const f = $("#f-fecha").value;
+  return { inicio: `${f}T${$("#f-ini").value}`, fin: `${f}T${$("#f-fin").value}` };
+}
+
+async function buscar() {
+  const { inicio, fin } = franja();
+  const cap = $("#f-cap").value;
+  const equipos = [...document.querySelectorAll("[data-equipo].activo")].map((b) => b.dataset.equipo);
+  const q = new URLSearchParams({ inicio, fin });
+  if (cap) q.set("capacidad", cap);
+  if (equipos.length) q.set("equipamiento", equipos.join(","));
+  const caja = $("#resultados");
+  try {
+    const salas = await api("GET", `/salas/disponibles?${q}`);
+    if (!salas.length) { caja.innerHTML = `<div class="panel vacio" style="margin-top:20px">No hay salas libres con esos criterios. Prueba otra franja.</div>`; return; }
+    caja.innerHTML = `<div class="rejilla">${salas.map((s) => `
+      <article class="sala">
+        <div><h3>${esc(s.nombre)}</h3><div class="meta">${esc(s.nombre_edificio)} · planta ${s.planta}</div></div>
+        <div class="aforo">${s.capacidad} <small>personas</small></div>
+        <div class="chips">${s.equipamiento.map((e) => `<span class="chip">${esc(e.nombre)}</span>`).join("") || '<span class="chip">Sin equipamiento</span>'}</div>
+        <button class="boton" type="button" data-reservar="${s.id}">Reservar ${horaDe(inicio + ":00")}–${horaDe(fin + ":00")}</button>
+      </article>`).join("")}</div>`;
+    caja.querySelectorAll("[data-reservar]").forEach((b) => b.addEventListener("click", () =>
+      dialogoReserva(salas.find((s) => s.id === Number(b.dataset.reservar)), inicio, fin)));
+  } catch (err) { caja.innerHTML = `<div class="panel vacio" style="margin-top:20px">${esc(err.message)}</div>`; }
+}
+
+function dialogoReserva(sala, inicio, fin) {
+  modal({
+    titulo: `Reservar ${esc(sala.nombre)}`,
+    sub: `${fechaLarga(inicio)} · ${horaDe(inicio + ":00")} – ${horaDe(fin + ":00")} · aforo ${sala.capacidad}`,
+    cuerpo: `<div class="campo"><label>Motivo</label><input name="motivo" maxlength="200" placeholder="Reunión de equipo"></div>
+             <div class="campo"><label>Número de asistentes</label><input name="asistentes" type="number" min="1" value="${Math.min(Number($("#f-cap").value) || 1, sala.capacidad)}" required></div>`,
+    boton: "Confirmar reserva",
+    alAceptar: async (v) => {
+      const r = await api("POST", "/reservas", {
+        id_sala: sala.id, inicio, fin, motivo: v.querySelector('[name="motivo"]').value,
+        num_asistentes: Number(v.querySelector('[name="asistentes"]').value),
+      });
+      aviso(`Reserva #${r.id} confirmada. Te hemos enviado un correo.`, "ok");
+      buscar();
+    },
+  });
+}
+
+async function vistaMias() {
+  $("#vista").innerHTML = cabecera("Mis reservas", "Puedes modificar o cancelar las reservas que aún no han empezado.") + `<div class="panel" id="tabla"></div>`;
+  try {
+    const reservas = await api("GET", "/reservas/mias");
+    // Primero las próximas (de la más cercana a la más lejana); después canceladas y finalizadas
+    const proximas = reservas.filter((r) => r.estado === "CONFIRMADA" || r.estado === "PENDIENTE");
+    const resto = reservas.filter((r) => !proximas.includes(r)).reverse();
+    pintarReservas([...proximas, ...resto], true);
+  } catch (err) { $("#tabla").innerHTML = `<div class="vacio">${esc(err.message)}</div>`; }
+}
+
+function pintarReservas(reservas, propias) {
+  if (!reservas.length) { $("#tabla").innerHTML = `<div class="vacio">Todavía no hay reservas.</div>`; return; }
+  const ahora = new Date();
+  $("#tabla").innerHTML = `<table><thead><tr><th>#</th><th>Sala</th>${propias ? "" : "<th>Empleado</th>"}<th>Fecha</th><th>Horario</th>
+    <th>Motivo</th><th>Pers.</th><th>Estado</th>${propias ? "<th></th>" : ""}</tr></thead><tbody>
+    ${reservas.map((r) => {
+      const editable = propias && r.estado === "CONFIRMADA" && new Date(r.inicio) > ahora;
+      return `<tr><td>${r.id}</td><td><strong>${esc(r.nombre_sala)}</strong></td>${propias ? "" : `<td>${esc(r.nombre_usuario)}<br><span class="meta" style="color:var(--tinta-3);font-size:12px">${esc(r.email_usuario)}</span></td>`}
+        <td>${fechaLarga(r.inicio)}</td><td>${horaDe(r.inicio)}–${horaDe(r.fin)}</td><td>${esc(r.motivo) || "—"}</td><td>${r.num_asistentes}</td>
+        <td><span class="estado ${r.estado}">${r.estado}</span></td>
+        ${propias ? `<td><div class="acciones">${editable ? `<button class="boton secundario peque" data-modificar="${r.id}">Modificar</button>
+          <button class="boton secundario peque" data-cancelar="${r.id}">Cancelar</button>` : ""}</div></td>` : ""}</tr>`;
+    }).join("")}</tbody></table>`;
+  document.querySelectorAll("[data-modificar]").forEach((b) => b.addEventListener("click", () =>
+    dialogoModificar(reservas.find((r) => r.id === Number(b.dataset.modificar)))));
+  document.querySelectorAll("[data-cancelar]").forEach((b) => b.addEventListener("click", () =>
+    dialogoCancelar(reservas.find((r) => r.id === Number(b.dataset.cancelar)))));
+}
+
+function dialogoModificar(r) {
+  modal({
+    titulo: `Cambiar horario · ${esc(r.nombre_sala)}`,
+    sub: `Reserva #${r.id}. Se comprobará que la sala esté libre en el nuevo horario.`,
+    cuerpo: `<div class="campo"><label>Fecha</label><input name="fecha" type="date" value="${r.inicio.slice(0, 10)}" required></div>
+      <div class="fila"><div class="campo"><label>Desde</label><input name="ini" type="time" step="900" value="${horaDe(r.inicio)}" required></div>
+      <div class="campo"><label>Hasta</label><input name="fin" type="time" step="900" value="${horaDe(r.fin)}" required></div></div>`,
+    boton: "Guardar cambios",
+    alAceptar: async (v) => {
+      const f = v.querySelector('[name="fecha"]').value;
+      await api("PUT", `/reservas/${r.id}`, { inicio: `${f}T${v.querySelector('[name="ini"]').value}`, fin: `${f}T${v.querySelector('[name="fin"]').value}` });
+      aviso("Reserva modificada. Te hemos enviado un correo.", "ok");
+      vistaMias();
+    },
+  });
+}
+
+function dialogoCancelar(r) {
+  modal({
+    titulo: "¿Cancelar la reserva?",
+    sub: `${esc(r.nombre_sala)} · ${fechaLarga(r.inicio)} de ${horaDe(r.inicio)} a ${horaDe(r.fin)}. La sala quedará libre para otros.`,
+    boton: "Sí, cancelar", peligro: true,
+    alAceptar: async () => { await api("DELETE", `/reservas/${r.id}`); aviso("Reserva cancelada.", "ok"); vistaMias(); },
+  });
+}
+
+async function vistaCorreos() {
+  const admin = esAdmin();
+  $("#vista").innerHTML = cabecera(admin ? "Notificaciones" : "Mis notificaciones",
+    admin ? "Historial de correos enviados por el servicio de notificaciones." : "Correos que te ha enviado ReservaSala.") + `<div class="panel" id="correos"></div>`;
+  try {
+    const correos = await api("GET", admin ? "/notificaciones" : "/notificaciones/mias");
+    $("#correos").innerHTML = correos.length ? correos.map((c) => `<div class="correo">
+      <div style="display:flex;justify-content:space-between;gap:12px"><strong>${esc(c.asunto)}</strong>
+      <span class="chip">${esc(c.canal)}</span></div>
+      <div style="color:var(--tinta-3);font-size:13px">Para ${esc(c.destinatario)} · ${c.fecha_envio ? new Date(c.fecha_envio).toLocaleString("es-ES") : "no enviado"}</div>
+      <pre>${esc(c.mensaje)}</pre></div>`).join("") : `<div class="vacio">No hay notificaciones.</div>`;
+  } catch (err) { $("#correos").innerHTML = `<div class="vacio">${esc(err.message)}</div>`; }
+}
+
+/* ============================ ADMINISTRADOR ============================ */
+async function vistaSalas() {
+  $("#vista").innerHTML = cabecera("Salas y edificios", "Alta, baja y modificación de edificios, salas y su equipamiento.",
+    `<div style="display:flex;gap:8px"><button class="boton secundario" id="nuevo-equipo">+ Equipamiento</button>
+     <button class="boton secundario" id="nuevo-edificio">+ Edificio</button><button class="boton" id="nueva-sala">+ Sala</button></div>`) + `<div id="edificios"></div>`;
+  $("#nuevo-edificio").addEventListener("click", dialogoEdificio);
+  $("#nueva-sala").addEventListener("click", dialogoSala);
+  $("#nuevo-equipo").addEventListener("click", dialogoEquipo);
+  try {
+    const edificios = await api("GET", "/edificios");
+    estado.edificios = edificios;
+    $("#edificios").innerHTML = edificios.map((ed) => `
+      <div class="seccion"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2>${esc(ed.nombre)} <span style="font-weight:400;color:var(--tinta-3);font-size:14px">· ${esc(ed.direccion)}</span></h2>
+        <button class="boton secundario peque" data-borrar-edificio="${ed.id}">Eliminar edificio</button></div>
+        <div class="panel">${ed.salas.length ? `<table><thead><tr><th>Sala</th><th>Planta</th><th>Aforo</th><th>Equipamiento</th><th>Habilitada</th><th></th></tr></thead><tbody>
+        ${ed.salas.map((s) => `<tr><td><strong>${esc(s.nombre)}</strong></td><td>${s.planta}</td><td>${s.capacidad}</td>
+          <td><div class="chips">${s.equipamiento.map((e) => `<span class="chip">${esc(e.nombre)}</span>`).join("") || "—"}</div></td>
+          <td><button class="interruptor ${s.habilitada ? "on" : ""}" title="Habilitar / deshabilitar" data-habilitar="${s.id}" data-estado="${s.habilitada}"></button></td>
+          <td><div class="acciones"><button class="boton secundario peque" data-editar-sala="${s.id}">Editar</button>
+          <button class="boton secundario peque" data-borrar-sala="${s.id}">Eliminar</button></div></td></tr>`).join("")}
+        </tbody></table>` : `<div class="vacio">Este edificio todavía no tiene salas.</div>`}</div></div>`).join("")
+      || `<div class="panel vacio">No hay edificios. Crea el primero.</div>`;
+    const salas = edificios.flatMap((e) => e.salas);
+    document.querySelectorAll("[data-habilitar]").forEach((b) => b.addEventListener("click", async () => {
+      try { await api("PATCH", `/salas/${b.dataset.habilitar}/habilitada`, { habilitada: b.dataset.estado !== "true" }); vistaSalas(); }
+      catch (err) { aviso(err.message, "mal"); }
+    }));
+    document.querySelectorAll("[data-editar-sala]").forEach((b) => b.addEventListener("click", () =>
+      dialogoEditarSala(salas.find((s) => s.id === Number(b.dataset.editarSala)))));
+    document.querySelectorAll("[data-borrar-sala]").forEach((b) => b.addEventListener("click", () => {
+      const s = salas.find((x) => x.id === Number(b.dataset.borrarSala));
+      modal({ titulo: `¿Eliminar ${esc(s.nombre)}?`, sub: "Se cancelarán sus reservas futuras y se avisará por correo a los empleados afectados.",
+        boton: "Eliminar sala", peligro: true,
+        alAceptar: async () => { const r = await api("DELETE", `/salas/${s.id}`); aviso(`Sala eliminada (${r.reservas_canceladas} reservas canceladas).`, "ok"); vistaSalas(); } });
+    }));
+    document.querySelectorAll("[data-borrar-edificio]").forEach((b) => b.addEventListener("click", () => {
+      const ed = edificios.find((x) => x.id === Number(b.dataset.borrarEdificio));
+      modal({ titulo: `¿Eliminar ${esc(ed.nombre)}?`, sub: `Composición: se eliminarán también sus ${ed.salas.length} salas y se cancelarán sus reservas futuras.`,
+        boton: "Eliminar edificio", peligro: true,
+        alAceptar: async () => { const r = await api("DELETE", `/edificios/${ed.id}`); aviso(`Edificio eliminado (${r.reservas_canceladas} reservas canceladas).`, "ok"); vistaSalas(); } });
+    }));
+  } catch (err) { $("#edificios").innerHTML = `<div class="panel vacio">${esc(err.message)}</div>`; }
+}
+
+function checksEquipo(seleccion = []) {
+  return `<div class="chips">${estado.equipamiento.map((e) => `<label class="chip-check" style="margin:0;font-weight:500">
+    <input type="checkbox" value="${e.id}" ${seleccion.includes(e.id) ? "checked" : ""} style="width:auto;margin-right:6px">${esc(e.nombre)}</label>`).join("")}</div>`;
+}
+
+function dialogoEdificio() {
+  modal({ titulo: "Nuevo edificio", cuerpo: `<div class="campo"><label>Nombre</label><input name="nombre" required minlength="2"></div>
+    <div class="campo"><label>Dirección</label><input name="direccion"></div>`, boton: "Crear edificio",
+    alAceptar: async (v) => { await api("POST", "/edificios", { nombre: v.querySelector('[name="nombre"]').value, direccion: v.querySelector('[name="direccion"]').value }); aviso("Edificio creado.", "ok"); vistaSalas(); } });
+}
+
+function dialogoSala() {
+  const edificios = estado.edificios || [];
+  if (!edificios.length) { aviso("Primero crea un edificio.", "mal"); return; }
+  modal({ titulo: "Nueva sala", cuerpo: `<div class="campo"><label>Edificio</label><select name="edificio">${edificios.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join("")}</select></div>
+    <div class="campo"><label>Nombre</label><input name="nombre" required minlength="2"></div>
+    <div class="fila"><div class="campo"><label>Aforo</label><input name="capacidad" type="number" min="1" max="500" value="6" required></div>
+    <div class="campo"><label>Planta</label><input name="planta" type="number" value="0"></div></div>
+    <div class="campo"><label>Equipamiento</label>${checksEquipo()}</div>`, boton: "Crear sala",
+    alAceptar: async (v) => {
+      await api("POST", "/salas", { id_edificio: Number(v.querySelector('[name="edificio"]').value), nombre: v.querySelector('[name="nombre"]').value,
+        capacidad: Number(v.querySelector('[name="capacidad"]').value), planta: Number(v.querySelector('[name="planta"]').value),
+        equipamiento_ids: [...v.querySelectorAll('input[type="checkbox"]:checked')].map((c) => Number(c.value)) });
+      aviso("Sala creada.", "ok"); vistaSalas();
+    } });
+}
+
+function dialogoEditarSala(s) {
+  const actuales = s.equipamiento.map((e) => e.id);
+  modal({ titulo: `Editar ${esc(s.nombre)}`, cuerpo: `<div class="campo"><label>Nombre</label><input name="nombre" value="${esc(s.nombre)}" required></div>
+    <div class="fila"><div class="campo"><label>Aforo</label><input name="capacidad" type="number" min="1" max="500" value="${s.capacidad}" required></div>
+    <div class="campo"><label>Planta</label><input name="planta" type="number" value="${s.planta}"></div></div>
+    <div class="campo"><label>Equipamiento</label>${checksEquipo(actuales)}</div>`, boton: "Guardar",
+    alAceptar: async (v) => {
+      await api("PUT", `/salas/${s.id}`, { nombre: v.querySelector('[name="nombre"]').value, capacidad: Number(v.querySelector('[name="capacidad"]').value), planta: Number(v.querySelector('[name="planta"]').value) });
+      const marcados = [...v.querySelectorAll('input[type="checkbox"]:checked')].map((c) => Number(c.value));
+      for (const id of marcados.filter((x) => !actuales.includes(x))) await api("PUT", `/salas/${s.id}/equipamiento/${id}`);
+      for (const id of actuales.filter((x) => !marcados.includes(x))) await api("DELETE", `/salas/${s.id}/equipamiento/${id}`);
+      aviso("Sala actualizada.", "ok"); vistaSalas();
+    } });
+}
+
+function dialogoEquipo() {
+  modal({ titulo: "Nuevo equipamiento", sub: "El equipamiento existe por sí mismo y se puede asignar a varias salas (agregación).",
+    cuerpo: `<div class="campo"><label>Nombre</label><input name="nombre" required minlength="2" placeholder="Altavoces"></div>
+    <div class="campo"><label>Tipo</label><input name="tipo" value="audiovisual"></div>`, boton: "Crear",
+    alAceptar: async (v) => {
+      await api("POST", "/equipamiento", { nombre: v.querySelector('[name="nombre"]').value, tipo: v.querySelector('[name="tipo"]').value });
+      estado.equipamiento = await api("GET", "/equipamiento"); aviso("Equipamiento creado.", "ok"); vistaSalas();
+    } });
+}
+
+async function vistaReservas() {
+  $("#vista").innerHTML = cabecera("Reservas", "Todas las reservas de la empresa.") + `<div class="panel" id="tabla"></div>`;
+  try { pintarReservas((await api("GET", "/reservas")).reverse(), false); }
+  catch (err) { $("#tabla").innerHTML = `<div class="vacio">${esc(err.message)}</div>`; }
+}
+
+async function vistaUsuarios() {
+  $("#vista").innerHTML = cabecera("Usuarios", "Activa o desactiva cuentas. Una cuenta desactivada no puede usar su token aunque no haya caducado.") + `<div class="panel" id="usuarios"></div>`;
+  try {
+    const usuarios = await api("GET", "/usuarios");
+    $("#usuarios").innerHTML = `<table><thead><tr><th>#</th><th>Nombre</th><th>Email</th><th>Departamento</th><th>Rol</th><th>Activo</th></tr></thead><tbody>
+      ${usuarios.map((u) => `<tr><td>${u.id}</td><td><strong>${esc(u.nombre)}</strong></td><td>${esc(u.email)}</td><td>${esc(u.departamento) || "—"}</td>
+        <td><span class="insignia ${u.rol === "ADMINISTRADOR" ? "admin" : ""}">${u.rol}</span></td>
+        <td>${u.id === estado.usuario.id ? "—" : `<button class="interruptor ${u.activo ? "on" : ""}" data-usuario="${u.id}" data-activo="${u.activo}"></button>`}</td></tr>`).join("")}</tbody></table>`;
+    document.querySelectorAll("[data-usuario]").forEach((b) => b.addEventListener("click", async () => {
+      try { await api("PATCH", `/usuarios/${b.dataset.usuario}/activo`, { activo: b.dataset.activo !== "true" }); vistaUsuarios(); }
+      catch (err) { aviso(err.message, "mal"); }
+    }));
+  } catch (err) { $("#usuarios").innerHTML = `<div class="vacio">${esc(err.message)}</div>`; }
+}
+
+async function vistaEstadisticas() {
+  const hoy = new Date(); const ini = new Date(hoy); ini.setDate(hoy.getDate() - 7);
+  const fin = new Date(hoy); fin.setDate(hoy.getDate() + 7);
+  $("#vista").innerHTML = cabecera("Estadísticas de uso", "Ocupación por sala y por franja horaria (horario laboral de 8:00 a 20:00).",
+    `<form id="form-stats" style="display:flex;gap:8px;align-items:end">
+      <div><label>Desde</label><input type="date" id="s-desde" value="${fechaISO(ini)}"></div>
+      <div><label>Hasta</label><input type="date" id="s-hasta" value="${fechaISO(fin)}"></div>
+      <button class="boton" type="submit">Aplicar</button></form>`) + `<div id="stats"></div>`;
+  $("#form-stats").addEventListener("submit", (e) => { e.preventDefault(); cargarEstadisticas(); });
+  cargarEstadisticas();
+}
+
+async function cargarEstadisticas() {
+  const q = new URLSearchParams({ desde: `${$("#s-desde").value}T00:00`, hasta: `${$("#s-hasta").value}T23:59` });
+  try {
+    const s = await api("GET", `/estadisticas?${q}`);
+    const maxFranja = Math.max(1, ...Object.values(s.por_franja));
+    const maxOcup = Math.max(1, ...s.por_sala.map((x) => x.ocupacion_pct));
+    $("#stats").innerHTML = `
+      <div class="kpis">
+        <div class="panel kpi"><div class="valor">${s.total_reservas}</div><div class="rotulo">reservas confirmadas · ${s.total_canceladas} ${s.total_canceladas === 1 ? "cancelada" : "canceladas"}</div></div>
+        <div class="panel kpi"><div class="valor">${s.horas_reservadas}</div><div class="rotulo">horas reservadas</div></div>
+        <div class="panel kpi"><div class="valor">${esc(s.sala_mas_usada || "—")}</div><div class="rotulo">sala más usada</div></div>
+        <div class="panel kpi"><div class="valor">${esc(s.franja_mas_demandada || "—")}</div><div class="rotulo">franja más demandada</div></div>
+      </div>
+      <div class="dos-columnas">
+        <div class="panel"><h2 style="font-size:16px;margin-bottom:10px">Ocupación por sala</h2>
+          ${s.por_sala.map((x) => `<div class="barra-dato"><span>${esc(x.nombre)}</span><div class="pista"><div style="width:${(100 * x.ocupacion_pct / maxOcup).toFixed(1)}%"></div></div>
+          <span style="text-align:right;color:var(--tinta-2)">${x.ocupacion_pct}% · ${x.reservas}</span></div>`).join("")}</div>
+        <div class="panel"><h2 style="font-size:16px;margin-bottom:10px">Reservas por franja horaria</h2>
+          <div class="histograma">${Object.entries(s.por_franja).map(([h, n]) => `<div class="col" title="${h}: ${n} reservas">
+            <div style="height:${(100 * n / maxFranja).toFixed(1)}%"></div><span>${h.slice(0, 2)}</span></div>`).join("")}</div></div>
+      </div>`;
+  } catch (err) { $("#stats").innerHTML = `<div class="panel vacio">${esc(err.message)}</div>`; }
+}
+
+/* Recuperar la sesión si se recarga la página */
+const previa = leerSesion();
+if (previa && previa.token) {
+  estado.token = previa.token; estado.usuario = previa.usuario;
+  const exp = expiracionToken();
+  if (exp && exp > Date.now()) iniciarApp(); else cerrarSesion();
+}
+</script>
+</body>
+</html>

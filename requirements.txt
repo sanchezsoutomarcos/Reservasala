@@ -1,0 +1,21 @@
+# ReservaSala - librerías necesarias (Python 3.11 o superior; la imagen Docker usa Python 3.13)
+
+# API REST y servidor ASGI
+fastapi==0.166.0
+uvicorn==0.54.0
+pydantic==2.13.5
+email-validator==2.4.0
+
+# Seguridad: tokens JWT y hash de contraseñas con bcrypt
+PyJWT==2.15.0
+bcrypt==5.1.0
+
+# Comunicación HTTP entre microservicios y cliente de demostración
+httpx==0.29.0
+requests==2.34.2
+
+# Zona horaria (Europe/Madrid) también dentro de los contenedores
+tzdata==2026.6
+
+# Tests
+pytest==9.1.1
