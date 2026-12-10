@@ -21,7 +21,7 @@ En muchas empresas las salas se reservan con hojas de cálculo compartidas o por
 | **1. Clases y métodos del problema con POO** (Práctica 1) | `reservasala/dominio/`: las clases del diagrama de la Entrega 1, más `main.py` como demo por consola. |
 | **2. API REST con microservicios** (Práctica 2) | `servicios/`: 4 microservicios FastAPI y un **API Gateway**. Cada uno tiene su `main.py` (API), su `service.py` (lógica) y su `repositorio.py` (base de datos propia). |
 | **3. Ciberseguridad con JWT** (Práctica 4) | Tokens **JWT** que caducan a los 30 min, contraseñas con **bcrypt**, control de acceso **por rol** y endpoints internos protegidos (ver [Seguridad](#seguridad)). |
-| **4. Contenerización con Docker** (Práctica 3) | `Dockerfile` y `docker-compose.yml`: **un contenedor por microservicio**, todo se levanta con un único comando. |
+| **4. Contenerización con Docker** (Práctica 3) | `Dockerfile` y `docker-compose.yml`: **un contenedor por microservicio**, todo se levanta con un único comando. El mismo `Dockerfile` también funciona solo (`docker build` + `docker run`), como en la Práctica 3. |
 | Entregables | Proyecto Python, `requirements.txt`, `Dockerfile` y la presentación (`docs/ReservaSala_Presentacion.pdf`). |
 
 ---
@@ -52,6 +52,17 @@ Al arrancar se cargan datos de ejemplo: 2 edificios, 6 salas y 4 tipos de equipa
 - Para parar: `docker compose down`.
 - Para borrar también los datos: `docker compose down -v`.
 - Las claves se pueden cambiar copiando `.env.example` como `.env`.
+
+### Opción A2 · Un solo contenedor (como en la Práctica 3)
+
+```bash
+docker build -t reservasala .
+docker run -p 8000:8000 reservasala
+```
+
+Construye la imagen con los 5 servicios dentro de **un contenedor** y abre http://localhost:8000 con las mismas cuentas. Sirve para probarlo rápido; sin Mailpit, los correos se ven en la web, en *Mis notificaciones*.
+
+El `Dockerfile` tiene un argumento `SERVICIO`: por defecto vale `todos` (lo de arriba), y `docker-compose.yml` lo usa con `SERVICIO=auth`, `salas`, etc. para crear **una imagen por microservicio** con solo su código. Mailpit va con la versión fijada (`axllent/mailpit:v1.34.1`), no con `latest`.
 
 ### Opción B · Sin Docker (Python 3.11 o superior)
 
@@ -164,7 +175,7 @@ La documentación completa e interactiva está en **http://localhost:8000/docs**
 
 ```
 ReservaSala/
-├── Dockerfile                 # imagen de cada microservicio (argumento SERVICIO)
+├── Dockerfile                 # SERVICIO=todos (un contenedor) o una imagen por microservicio
 ├── docker-compose.yml         # levanta los 5 servicios + Mailpit con un comando
 ├── requirements.txt
 ├── main.py                    # demo por consola de las clases (Práctica 1)
