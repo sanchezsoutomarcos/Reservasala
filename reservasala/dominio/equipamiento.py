@@ -1,7 +1,9 @@
 """Clase Equipamiento.
 
 Relación de AGREGACIÓN con Sala: el equipamiento existe de forma
-independiente (tiene su propio ciclo de vida) y puede moverse entre salas.
+independiente (tiene su propio ciclo de vida) y se comparte entre salas: el mismo
+tipo de equipo (p. ej. «Proyector») puede estar en varias salas a la vez y
+sigue existiendo aunque se borre una sala.
 """
 
 from reservasala.dominio.excepciones import DatosInvalidosError

@@ -240,9 +240,25 @@ class Empleado(Usuario):
             raise SalaNoDisponibleError(
                 f"La sala '{sala.nombre}' no está disponible en ese horario"
             )
+        # Evita bloquear varias salas «por si acaso»: una persona, una reunión a la vez
+        otra = self.reserva_solapada(inicio, fin)
+        if otra is not None:
+            raise OperacionNoPermitidaError(
+                f"Ya tienes otra reserva en ese horario: {otra.nombre_sala or 'otra sala'}, "
+                f"de {otra.inicio:%H:%M} a {otra.fin:%H:%M}"
+            )
         sala.registrar_reserva(reserva)
         self.__reservas.append(reserva)
         return reserva
+
+    def reserva_solapada(self, inicio: datetime, fin: datetime, excluir_reserva: int | None = None) -> Reserva | None:
+        """Reserva activa propia que coincide en el tiempo con [inicio, fin), si la hay."""
+        for r in self.__reservas:
+            if excluir_reserva is not None and r.id == excluir_reserva:
+                continue
+            if r.esta_activa() and r.solapa_con(inicio, fin):
+                return r
+        return None
 
     def agregar_reserva(self, reserva: Reserva) -> None:
         """Asocia al empleado una reserva ya existente (p. ej. cargada de la base de datos)."""

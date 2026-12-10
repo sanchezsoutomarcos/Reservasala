@@ -1,7 +1,7 @@
 """Clase Edificio.
 
-Relación de COMPOSICIÓN con Sala: un edificio contiene 1..* salas y,
-si se elimina el edificio, desaparecen también sus salas.
+Relación de COMPOSICIÓN con Sala: un edificio contiene 0..* salas (se da de alta
+antes que sus salas) y, si se elimina el edificio, desaparecen también sus salas.
 """
 
 from __future__ import annotations

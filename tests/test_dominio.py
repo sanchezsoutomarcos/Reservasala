@@ -258,3 +258,12 @@ def test_notificador_smtp_caido_no_rompe():
     n = Notificacion(None, "ana@empresa.com", "Asunto", "Texto")
     assert NotificadorEmail("127.0.0.1", puerto=1, timeout=0.5).enviar(n) is False
     assert not n.esta_enviada()
+
+
+def test_un_empleado_no_puede_estar_en_dos_salas_a_la_vez(sala, empleado):
+    otra = Sala(2, "Sala Olimpo", 20)
+    empleado.crear_reserva(sala, MANANA, MANANA + timedelta(hours=1))
+    with pytest.raises(OperacionNoPermitidaError, match="Ya tienes otra reserva"):
+        empleado.crear_reserva(otra, MANANA + timedelta(minutes=30), MANANA + timedelta(hours=2))
+    assert otra.reservas == []  # la otra sala no queda bloqueada
+    empleado.crear_reserva(otra, MANANA + timedelta(hours=1), MANANA + timedelta(hours=2))  # justo después, sí

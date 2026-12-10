@@ -76,6 +76,10 @@ class GestorSalas:
 
     def modificar_edificio(self, id_edificio: int, nombre: str | None, direccion: str | None) -> Edificio:
         edificio = self.obtener_edificio(id_edificio)
+        if nombre and any(
+            e.id != id_edificio and e.nombre.lower() == nombre.strip().lower() for e in self._repo.listar_edificios()
+        ):
+            raise DatosInvalidosError(f"Ya existe un edificio llamado '{nombre.strip()}'")
         edificio.actualizar(nombre, direccion)
         self._repo.actualizar_edificio(edificio)
         return self.obtener_edificio(id_edificio)

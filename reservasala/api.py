@@ -6,6 +6,7 @@
 """
 
 import logging
+import sqlite3
 import time
 
 from fastapi import FastAPI, Request
@@ -33,6 +34,11 @@ def crear_app(nombre_servicio: str, titulo: str, descripcion: str, **kwargs) -> 
     async def _error_dominio(_: Request, error: ReservaSalaError) -> JSONResponse:
         cabeceras = {"WWW-Authenticate": "Bearer"} if isinstance(error, TokenInvalidoError) else None
         return JSONResponse(status_code=error.codigo_http, content={"detail": error.mensaje}, headers=cabeceras)
+
+    @app.exception_handler(sqlite3.IntegrityError)
+    async def _error_integridad(_: Request, error: sqlite3.IntegrityError) -> JSONResponse:
+        log.warning("Restricción de la base de datos: %s", error)
+        return JSONResponse(status_code=409, content={"detail": "Los datos entran en conflicto con otros ya guardados"})
 
     @app.middleware("http")
     async def _log_peticiones(request: Request, call_next):

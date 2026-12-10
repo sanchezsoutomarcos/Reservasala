@@ -111,6 +111,14 @@ class RepositorioReservas(BaseDatosSQLite):
             ).fetchall()
         return [self._a_reserva(f) for f in filas]
 
+    def activas_de_usuario(self, id_usuario: int) -> list[Reserva]:
+        with self.conexion() as con:
+            filas = con.execute(
+                "SELECT * FROM reservas WHERE id_usuario = ? AND estado IN (?, ?) ORDER BY inicio",
+                (id_usuario, *_ACTIVAS),
+            ).fetchall()
+        return [self._a_reserva(f) for f in filas]
+
     def salas_ocupadas(self, inicio: datetime, fin: datetime) -> list[int]:
         """Ids de sala con alguna reserva activa que se solapa con [inicio, fin)."""
         with self.conexion() as con:

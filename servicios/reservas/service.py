@@ -105,6 +105,13 @@ class ServicioReservas:
             sala.registrar_reserva(reserva)
         return sala
 
+    def _empleado_con_reservas(self, usuario: UsuarioAutenticado) -> Empleado:
+        """El Empleado del token con sus reservas activas (para la regla de no solaparse consigo mismo)."""
+        empleado = Empleado(usuario.id, usuario.nombre, usuario.email)
+        for reserva in self._repo.activas_de_usuario(usuario.id):
+            empleado.agregar_reserva(reserva)
+        return empleado
+
     def _notificar(self, reserva: Reserva, asunto: str, texto: str) -> None:
         saludo = reserva.nombre_usuario.split(" ")[0] if reserva.nombre_usuario else ""
         mensaje = (
@@ -129,12 +136,13 @@ class ServicioReservas:
     # ------------------------------ RF04 / RF05 ----------------------------- #
     def crear(self, usuario: UsuarioAutenticado, id_sala: int, inicio: datetime, fin: datetime,
               motivo: str = "", num_asistentes: int = 1) -> Reserva:
-        empleado = Empleado(usuario.id, usuario.nombre, usuario.email)
         if fin - inicio > timedelta(hours=12):
             raise DatosInvalidosError("Una reserva no puede durar más de 12 horas")
         with self._cerrojo:
             sala = self._sala_con_reservas(id_sala)
-            # El dominio valida: fecha futura, capacidad, sala habilitada y solapamientos
+            empleado = self._empleado_con_reservas(usuario)
+            # El dominio valida: fecha futura, capacidad, sala habilitada, solapamientos en la sala
+            # y que el empleado no tenga ya otra reserva a esa hora
             reserva = empleado.crear_reserva(sala, inicio, fin, motivo, num_asistentes, ahora=ahora())
             self._repo.crear(reserva)  # estado PENDIENTE
             reserva.confirmar()  # PENDIENTE -> CONFIRMADA
@@ -157,6 +165,12 @@ class ServicioReservas:
             sala = self._sala_con_reservas(reserva.id_sala)
             if not sala.esta_disponible(inicio, fin, excluir_reserva=reserva.id):
                 raise SalaNoDisponibleError(f"La sala '{sala.nombre}' no está disponible en el nuevo horario")
+            otra = self._empleado_con_reservas(usuario).reserva_solapada(inicio, fin, excluir_reserva=reserva.id)
+            if otra is not None:
+                raise OperacionNoPermitidaError(
+                    f"Ya tienes otra reserva en ese horario: {otra.nombre_sala}, "
+                    f"de {otra.inicio:%H:%M} a {otra.fin:%H:%M}"
+                )
             reserva.modificar(inicio, fin)
             self._repo.actualizar(reserva)
         log.info("Reserva #%s modificada", reserva.id)

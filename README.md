@@ -69,7 +69,7 @@ Sin Docker no hay servidor de correo: los emails se registran en el log y se pue
 ```bash
 python main.py       # demo por consola de las clases del dominio (sin API)
 python cliente.py    # recorre todos los casos de uso contra la API (con los servicios en marcha)
-pytest               # 42 tests: unitarios del dominio + integración de los 5 microservicios
+pytest               # 45 tests: unitarios del dominio + integración de los 5 microservicios
 ```
 
 ---
@@ -113,8 +113,8 @@ pytest               # 42 tests: unitarios del dominio + integración de los 5 m
 |---|---|
 | **Herencia y clase abstracta**: `Usuario` (ABC, `obtener_rol()` abstracto) → `Empleado`, `Administrador` | `dominio/usuario.py` |
 | **Realización de interfaz**: `INotificador` ← `NotificadorEmail` (y `NotificadorHTTP` en el servicio de reservas) | `dominio/notificacion.py`, `servicios/reservas/service.py` |
-| **Composición**: `Edificio` ◆ 1..* `Sala` (borrar el edificio borra sus salas, `ON DELETE CASCADE`) | `dominio/edificio.py` |
-| **Agregación**: `Sala` ◇ 0..* `Equipamiento` (el equipamiento existe por sí mismo y se comparte) | `dominio/sala.py` |
+| **Composición**: `Edificio` ◆ 0..* `Sala` (borrar el edificio borra sus salas, `ON DELETE CASCADE`) | `dominio/edificio.py` |
+| **Agregación**: `Sala` ◇ 0..* `Equipamiento` (el equipamiento existe por sí mismo y lo comparten varias salas) | `dominio/sala.py` |
 | **Asociación**: `Empleado` 1 → 0..* `Reserva`; cada `Reserva` es sobre 1 `Sala` | `dominio/usuario.py`, `dominio/reserva.py` |
 | **Dependencia**: `ServicioAutenticacion` crea `Token` y autentica `Usuario`; `ServicioReservas` gestiona `Reserva` | `dominio/servicio_autenticacion.py`, `servicios/reservas/service.py` |
 | **Enumeraciones**: `Rol` y `EstadoReserva` (PENDIENTE → CONFIRMADA → CANCELADA / FINALIZADA) | `dominio/enums.py` |

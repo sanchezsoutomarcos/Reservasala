@@ -207,3 +207,26 @@ def test_documentacion_unificada(api):
     especificacion = api.get("/openapi.json").json()
     assert "/reservas" in especificacion["paths"] and "/auth/login" in especificacion["paths"]
     assert not any(p.startswith("/internal") for p in especificacion["paths"])
+
+
+def test_un_empleado_no_reserva_dos_salas_a_la_vez(api, ana):
+    r1 = api.post("/reservas", headers=ana, json={"id_sala": 1, "inicio": _manana(7), "fin": _manana(8)})
+    assert r1.status_code == 201
+    r2 = api.post("/reservas", headers=ana, json={"id_sala": 3, "inicio": _manana(7, 30), "fin": _manana(8, 30)})
+    assert r2.status_code == 409 and "Ya tienes otra reserva" in r2.json()["detail"]
+    # Tampoco se puede mover otra reserva propia a ese horario
+    r3 = api.post("/reservas", headers=ana, json={"id_sala": 3, "inicio": _manana(8), "fin": _manana(9)})
+    assert r3.status_code == 201
+    r4 = api.put(f"/reservas/{r3.json()['id']}", headers=ana, json={"inicio": _manana(7, 30), "fin": _manana(8, 30)})
+    assert r4.status_code == 409
+    for r in (r1, r3):
+        assert api.delete(f"/reservas/{r.json()['id']}", headers=ana).status_code == 200
+
+
+def test_renombrar_edificio_con_nombre_repetido(api, admin):
+    edificio = api.post("/edificios", headers=admin, json={"nombre": "Edificio Provisional"}).json()
+    for repetido in ("Sede Central", "SEDE CENTRAL", "edificio norte"):
+        r = api.put(f"/edificios/{edificio['id']}", headers=admin, json={"nombre": repetido})
+        assert r.status_code == 422, (repetido, r.text)
+    assert api.put(f"/edificios/{edificio['id']}", headers=admin, json={"nombre": "Edificio Sur"}).status_code == 200
+    assert api.delete(f"/edificios/{edificio['id']}", headers=admin).status_code == 200
