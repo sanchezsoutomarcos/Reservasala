@@ -29,6 +29,8 @@ class RepositorioReservas(BaseDatosSQLite):
     );
     CREATE INDEX IF NOT EXISTS idx_reservas_sala    ON reservas (id_sala, inicio);
     CREATE INDEX IF NOT EXISTS idx_reservas_usuario ON reservas (id_usuario, inicio);
+    -- para buscar salas libres en una franja sin recorrer toda la tabla (RNF06)
+    CREATE INDEX IF NOT EXISTS idx_reservas_franja  ON reservas (estado, inicio);
     """
 
     def __init__(self, directorio=None):

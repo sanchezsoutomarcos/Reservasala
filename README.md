@@ -133,7 +133,10 @@ pytest               # 45 tests: unitarios del dominio + integración de los 5 m
 
 Las reglas de negocio viven en el dominio: solapamientos, aforo, sala habilitada, no reservar en el pasado y no cancelar una reserva ya empezada. Los microservicios reconstruyen los objetos de dominio y los usan; por ejemplo, el servicio de reservas llama a `Empleado.crear_reserva(sala, …)` y a `Sala.esta_disponible(…)`.
 
-Algunos métodos reciben el objeto en lugar del id que aparece en el diagrama: `Administrador.crear_sala(edificio, datos)`, `ver_estadisticas(salas)`. El motivo es que la capa de dominio no accede a la base de datos; el id se resuelve antes, en la capa de servicio.
+Cambios respecto al diagrama de la Entrega 1:
+
+- La composición entre `Edificio` y `Sala` pasa de `1..*` a `0..*`, porque un edificio se da de alta antes que sus salas.
+- Algunos métodos reciben el objeto y no su id, o algún parámetro más. La capa de dominio no accede a la base de datos, así que el servicio busca antes lo que hace falta y se lo pasa. Por ejemplo, `crear_sala`, `modificar_sala` y `eliminar_sala` reciben también el `Edificio`; `gestionar_usuario` recibe el `Usuario`; `ver_estadisticas` recibe las salas; `iniciar_sesion` recibe el `ServicioAutenticacion`, y `crear_reserva` recibe además el motivo y el número de asistentes.
 
 ---
 
