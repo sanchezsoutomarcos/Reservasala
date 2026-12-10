@@ -1,17 +1,22 @@
 # =============================================================================
 #  ReservaSala - Dockerfile
 #
-#  Un único Dockerfile parametrizado con el argumento SERVICIO:
+#  Un único Dockerfile parametrizado construye la imagen de CADA microservicio:
+#  el argumento SERVICIO indica cuál (auth, salas, reservas, notificaciones o
+#  gateway). Cada imagen contiene solo el paquete común "reservasala" y el código
+#  de su propio servicio, y cada servicio se ejecuta en su propio contenedor.
 #
-#  · SERVICIO=todos (por defecto): los 5 servicios en UN contenedor. Sirve para
-#    probarlo rápido, igual que en la Práctica 3:
-#        docker build -t reservasala .
-#        docker run -p 8000:8000 reservasala          ->  http://localhost:8000
+#  Normalmente se usa a través de docker compose (levanta todo con un comando):
+#      docker compose up --build
 #
-#  · SERVICIO=auth | salas | reservas | notificaciones | gateway: la imagen de UN
-#    microservicio, con solo su código. Es lo que usa docker-compose.yml para
-#    ejecutar cada servicio en su propio contenedor (arquitectura de microservicios):
-#        docker compose up --build
+#  Si se construye sin indicar SERVICIO, la imagen lleva los 5 servicios y los
+#  arranca juntos en un solo contenedor (útil para probar rápido sin compose):
+#      docker build -t reservasala .
+#      docker run -p 8000:8000 reservasala
+#
+#  También se puede construir y lanzar un servicio suelto, por ejemplo:
+#      docker build --build-arg SERVICIO=auth -t reservasala-auth .
+#      docker run -p 8001:8000 reservasala-auth
 # =============================================================================
 
 FROM python:3.13-slim
@@ -24,7 +29,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     SERVICIO=${SERVICIO} \
     PORT=8000 \
-    GATEWAY_HOST=0.0.0.0 \
     DATA_DIR=/data \
     ZONA_HORARIA=Europe/Madrid
 
@@ -34,15 +38,15 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# 2) Código: paquete común + microservicios
+# 2) Código: paquete común + el microservicio de esta imagen
+#    (con SERVICIO=todos se quedan los 5 y run_local.py, que los arranca)
 COPY reservasala/ ./reservasala/
 COPY servicios/ ./servicios/
 COPY run_local.py .
-
-# En la imagen de un solo microservicio se deja únicamente el código de ese servicio
-RUN python -c "import os, pathlib, shutil; s = os.environ['SERVICIO']; \
-[shutil.rmtree(d) for d in pathlib.Path('servicios').iterdir() if d.is_dir() and s != 'todos' and d.name != s]; \
-s != 'todos' and pathlib.Path('run_local.py').unlink()"
+RUN if [ "$SERVICIO" != "todos" ]; then \
+        find servicios -mindepth 1 -maxdepth 1 -type d ! -name "$SERVICIO" -exec rm -rf {} + \
+        && rm run_local.py; \
+    fi
 
 # 3) Seguridad: el proceso no se ejecuta como root
 RUN useradd --create-home --uid 1000 reservasala \
@@ -50,11 +54,11 @@ RUN useradd --create-home --uid 1000 reservasala \
     && chown -R reservasala:reservasala /data
 USER reservasala
 
-# Bases de datos SQLite (volumen persistente)
+# Base de datos SQLite propia del servicio (volumen persistente)
 VOLUME ["/data"]
 EXPOSE 8000
 
-HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/salud', timeout=2)" || exit 1
 
-CMD ["sh", "-c", "if [ \"$SERVICIO\" = todos ]; then exec python run_local.py; else exec uvicorn servicios.${SERVICIO}.main:app --host 0.0.0.0 --port ${PORT}; fi"]
+CMD ["sh", "-c", "if [ \"$SERVICIO\" = todos ]; then HOST_GATEWAY=0.0.0.0 exec python run_local.py; else exec uvicorn servicios.${SERVICIO}.main:app --host 0.0.0.0 --port ${PORT}; fi"]
